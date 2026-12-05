@@ -1,4 +1,16 @@
 # ==========================================
+# FORCE WINDOW TO BE VISIBLE FOR DEBUGGING
+# ==========================================
+# If we are running hidden, this will relaunch the script visibly.
+if (-not ([System.Console]::WindowWidth -gt 0)) {
+    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -WindowStyle Normal
+    Exit
+}
+
+$Host.UI.RawUI.WindowTitle = "Dagger Setup Debugger"
+Write-Host "=== Starting Setup ===" -ForegroundColor Cyan
+
+# ==========================================
 # CONFIGURATION
 # ==========================================
 $PythonUrl = "https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64.zip"
@@ -10,11 +22,18 @@ $PythonPath = "$BasePath\python_embed"
 $ProjectPath = "$BasePath\my_app"
 $EntryScript = "dagger.py"
 
-# 1. Setup Directories (Force creation)
-Write-Host "Creating folders..." -ForegroundColor Cyan
-New-Item -ItemType Directory -Path $BasePath -Force -ErrorAction SilentlyContinue | Out-Null
-New-Item -ItemType Directory -Path $PythonPath -Force -ErrorAction SilentlyContinue | Out-Null
-New-Item -ItemType Directory -Path $ProjectPath -Force -ErrorAction SilentlyContinue | Out-Null
+# 1. Setup Directories
+Write-Host "Creating folders at $BasePath..." -ForegroundColor Cyan
+try {
+    New-Item -ItemType Directory -Path $BasePath -Force -ErrorAction Stop | Out-Null
+    New-Item -ItemType Directory -Path $PythonPath -Force -ErrorAction Stop | Out-Null
+    New-Item -ItemType Directory -Path $ProjectPath -Force -ErrorAction Stop | Out-Null
+    Write-Host "Folders created successfully." -ForegroundColor Green
+} catch {
+    Write-Host "FAILED to create folders: $_" -ForegroundColor Red
+    Pause
+    Exit
+}
 
 # Helper for downloading
 function Download-File ($Url, $Dest) {
@@ -24,7 +43,7 @@ function Download-File ($Url, $Dest) {
     curl.exe -L -o "$Dest" "$Url" --fail --show-error
     
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Dest)) {
-        Write-Host "curl failed, trying Invoke-WebRequest..." -ForegroundColor Yellow
+        Write-Host "curl failed. Trying Invoke-WebRequest..." -ForegroundColor Yellow
         Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing -ErrorAction Stop
     }
 }
@@ -35,6 +54,8 @@ if (-not (Test-Path "$PythonPath\python.exe")) {
     Download-File -Url $PythonUrl -Dest $PyZip
     Write-Host "Extracting Python..." -ForegroundColor Cyan
     Expand-Archive -LiteralPath $PyZip -DestinationPath $PythonPath -Force
+} else {
+    Write-Host "Python already exists." -ForegroundColor Green
 }
 
 $PythonExe = "$PythonPath\python.exe"
@@ -85,5 +106,8 @@ if (-not (Test-Path $TargetScript)) {
 # 6. Run Application
 Set-Location (Split-Path $TargetScript)
 
-Write-Host "Starting $EntryScript..." -ForegroundColor Green
+Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
 Start-Process -FilePath $PythonExe -ArgumentList "$EntryScript" -WindowStyle Normal
+
+Write-Host "Press any key to exit this window..."
+Pause
