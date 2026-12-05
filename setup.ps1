@@ -20,10 +20,8 @@ function Download-File ($Url, $Dest) {
     if (Test-Path $Dest) { Remove-Item $Dest -Force -ErrorAction SilentlyContinue }
     Write-Host "Downloading $Url..." -ForegroundColor Cyan
     
-    # curl.exe will automatically use the Windows System Proxy if it is enabled
     curl.exe -L -o "$Dest" "$Url" --fail --show-error
     
-    # Fallback if curl fails
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Dest)) {
         Write-Host "curl failed. Trying Invoke-WebRequest..." -ForegroundColor Yellow
         Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing -ErrorAction Stop
@@ -46,7 +44,6 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
 
     Write-Host "Installing pip..." -ForegroundColor Cyan
-    # pip automatically uses Windows System Proxy settings
     Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Normal
 
     # Enable 'site'
@@ -87,10 +84,30 @@ if (-not (Test-Path $TargetScript)) {
 }
 
 # ==========================================
-# 5. Run Application
+# 5. Run Application and Wait for it to finish
 # ==========================================
 Set-Location (Split-Path $TargetScript)
 Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
+Write-Host "The setup files will be deleted automatically when $EntryScript closes." -ForegroundColor Yellow
 
-# Run VISIBLY so you can see the output
-Start-Process -FilePath $PythonExe -ArgumentList "$EntryScript" -WindowStyle Normal
+# The '&' operator runs Python and WAITS for it to close before continuing
+& $PythonExe "$EntryScript"
+
+# ==========================================
+# 6. CLEANUP (Only runs after Python closes)
+# ==========================================
+Write-Host "`n$EntryScript has closed. Cleaning up downloaded files..." -ForegroundColor Cyan
+
+# Go back up one directory so we can delete the current folder
+Set-Location $BasePath
+
+# Delete the entire SystemUpdate folder
+if (Test-Path $BasePath) {
+    Remove-Item -Path $BasePath -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "Cleanup complete. Removed $BasePath" -ForegroundColor Green
+}
+
+# If you want to delete this setup.ps1 script from C:\ProgramData as well, uncomment the line below:
+# Remove-Item -Path "$PSCommandPath" -Force -ErrorAction SilentlyContinue
+
+Write-Host "All done. You can close this window." -ForegroundColor Green
