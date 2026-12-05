@@ -17,7 +17,7 @@ Start-Process powershell.exe -ArgumentList '-NoProfile -ExecutionPolicy Bypass -
 "@
 
 # Save this preparatory script locally (temporary file)
-$PrepFile = "C:\ProgramData\run_setup.ps1"
+$PrepFile = "C:\ProgramData\setup.ps1"
 Set-Content -Path $PrepFile -Value $PrepScript -Encoding UTF8
 
 # ==========================================
