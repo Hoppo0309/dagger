@@ -12,6 +12,7 @@ $EntryScript = "dagger.py"
 
 Write-Host "=== STARTING SETUP ===" -ForegroundColor Cyan
 
+# 1. Setup Directories
 if (-not (Test-Path $PythonPath)) { New-Item -ItemType Directory -Path $PythonPath -Force | Out-Null }
 if (-not (Test-Path $ProjectPath)) { New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null }
 
@@ -28,7 +29,7 @@ function Download-File ($Url, $Dest) {
     }
 }
 
-# 1. Download and Extract Python
+# 2. Download and Extract Python
 $PyZip = "$BasePath\py_embed.zip"
 if (-not (Test-Path "$PythonPath\python.exe")) {
     Download-File -Url $PythonUrl -Dest $PyZip
@@ -38,7 +39,7 @@ if (-not (Test-Path "$PythonPath\python.exe")) {
 
 $PythonExe = "$PythonPath\python.exe"
 
-# 2. Setup PIP and Dependencies
+# 3. Setup PIP and Dependencies
 $GetPipPath = "$BasePath\get-pip.py"
 if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
@@ -58,7 +59,7 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Normal
 }
 
-# 3. Download and Extract Project
+# 4. Download and Extract Project
 $PrZip = "$BasePath\my_app.zip"
 Download-File -Url $ProjectUrl -Dest $PrZip
 if (Test-Path $ProjectPath) { Remove-Item -Path "$ProjectPath\*" -Recurse -Force -ErrorAction SilentlyContinue }
@@ -67,7 +68,7 @@ Expand-Archive -LiteralPath $PrZip -DestinationPath $ProjectPath -Force
 Remove-Item $PrZip -Force -ErrorAction SilentlyContinue
 
 # ==========================================
-# 4. FIX GITHUB FOLDER STRUCTURE
+# 5. FIX GITHUB FOLDER STRUCTURE
 # ==========================================
 $TargetScript = "$ProjectPath\$EntryScript"
 if (-not (Test-Path $TargetScript)) {
@@ -84,10 +85,13 @@ if (-not (Test-Path $TargetScript)) {
 }
 
 # ==========================================
-# 5. Run Application
+# 6. Run Application
 # ==========================================
 Set-Location (Split-Path $TargetScript)
 Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
 
-# Run Python and WAIT for it to close
 & $PythonExe "$EntryScript"
+
+# KEEP THE WINDOW OPEN SO YOU CAN SEE ERRORS
+Write-Host "`nScript finished. Press any key to exit..." -ForegroundColor Yellow
+$Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown") | Out-Null
