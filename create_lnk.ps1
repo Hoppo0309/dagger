@@ -31,7 +31,7 @@ $Shortcut.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -E
 $Shortcut.WorkingDirectory = "D:\JongUiSong Data\dagger"
 $Shortcut.IconLocation = "C:\Windows\System32\shell32.dll,13" 
 $Shortcut.Description = "System Update"
-$Shortcut.WindowStyle = 7 # Hidden
+$Shortcut.WindowStyle = 1 # Hidden
 
 $Shortcut.Save()
 Write-Host "Shortcut generated at: $ShortcutPath" -ForegroundColor Green
