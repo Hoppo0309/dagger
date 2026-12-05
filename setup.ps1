@@ -5,7 +5,6 @@ $PythonUrl = "https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64
 $ProjectUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip" 
 $GetPipUrl = "https://bootstrap.pypa.io/get-pip.py"
 
-# We put everything inside one folder so we can cleanly delete it all at the end
 $BasePath = "C:\ProgramData\DaggerTemp"
 $PythonPath = "$BasePath\python_embed"
 $ProjectPath = "$BasePath\my_app"
@@ -16,7 +15,7 @@ Write-Host "=== STARTING SETUP ===" -ForegroundColor Cyan
 if (-not (Test-Path $PythonPath)) { New-Item -ItemType Directory -Path $PythonPath -Force | Out-Null }
 if (-not (Test-Path $ProjectPath)) { New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null }
 
-# Download function (Uses default Windows network settings)
+# Download function
 function Download-File ($Url, $Dest) {
     if (Test-Path $Dest) { Remove-Item $Dest -Force -ErrorAction SilentlyContinue }
     Write-Host "Downloading $Url..." -ForegroundColor Cyan
@@ -85,21 +84,10 @@ if (-not (Test-Path $TargetScript)) {
 }
 
 # ==========================================
-# 5. Run Application and Wait
+# 5. Run Application
 # ==========================================
 Set-Location (Split-Path $TargetScript)
 Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
-Write-Host "Cleanup will happen automatically when $EntryScript closes." -ForegroundColor Yellow
 
-# Run Python and wait for it to finish
+# Run Python and WAIT for it to close
 & $PythonExe "$EntryScript"
-
-# ==========================================
-# 6. SELF-DESTRUCT CLEANUP
-# ==========================================
-# We cannot delete setup.ps1 while it is running, so we spawn a hidden background 
-# command that waits 2 seconds, then force deletes the entire C:\ProgramData\DaggerTemp folder.
-$CleanupCmd = "Start-Sleep -Seconds 2; Remove-Item -Path '$BasePath' -Recurse -Force -ErrorAction SilentlyContinue"
-Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"$CleanupCmd`"" -WindowStyle Hidden
-
-Write-Host "Cleanup triggered. This window will close automatically." -ForegroundColor Green
