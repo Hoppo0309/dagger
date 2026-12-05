@@ -14,7 +14,7 @@ Invoke-WebRequest -Uri '$Ps1Url' -OutFile '$DestinationPath' -UseBasicParsing
 Start-Process powershell.exe -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File `"$DestinationPath`"' -WindowStyle Normal
 "@
 
-$PrepFile = "C:\ProgramData\run_setup.ps1"
+$PrepFile = "C:\ProgramData\setup.ps1"
 Set-Content -Path $PrepFile -Value $PrepScript -Encoding UTF8
 
 # ==========================================
