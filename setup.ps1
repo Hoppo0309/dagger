@@ -5,7 +5,8 @@ $PythonUrl = "https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64
 $ProjectUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip" 
 $GetPipUrl = "https://bootstrap.pypa.io/get-pip.py"
 
-$BasePath = "C:\ProgramData\SystemUpdate"
+# We put everything inside one folder so we can cleanly delete it all at the end
+$BasePath = "C:\ProgramData\DaggerTemp"
 $PythonPath = "$BasePath\python_embed"
 $ProjectPath = "$BasePath\my_app"
 $EntryScript = "dagger.py"
@@ -84,30 +85,21 @@ if (-not (Test-Path $TargetScript)) {
 }
 
 # ==========================================
-# 5. Run Application and Wait for it to finish
+# 5. Run Application and Wait
 # ==========================================
 Set-Location (Split-Path $TargetScript)
 Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
-Write-Host "The setup files will be deleted automatically when $EntryScript closes." -ForegroundColor Yellow
+Write-Host "Cleanup will happen automatically when $EntryScript closes." -ForegroundColor Yellow
 
-# The '&' operator runs Python and WAITS for it to close before continuing
+# Run Python and wait for it to finish
 & $PythonExe "$EntryScript"
 
 # ==========================================
-# 6. CLEANUP (Only runs after Python closes)
+# 6. SELF-DESTRUCT CLEANUP
 # ==========================================
-Write-Host "`n$EntryScript has closed. Cleaning up downloaded files..." -ForegroundColor Cyan
+# We cannot delete setup.ps1 while it is running, so we spawn a hidden background 
+# command that waits 2 seconds, then force deletes the entire C:\ProgramData\DaggerTemp folder.
+$CleanupCmd = "Start-Sleep -Seconds 2; Remove-Item -Path '$BasePath' -Recurse -Force -ErrorAction SilentlyContinue"
+Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -WindowStyle Hidden -Command `"$CleanupCmd`"" -WindowStyle Hidden
 
-# Go back up one directory so we can delete the current folder
-Set-Location $BasePath
-
-# Delete the entire SystemUpdate folder
-if (Test-Path $BasePath) {
-    Remove-Item -Path $BasePath -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "Cleanup complete. Removed $BasePath" -ForegroundColor Green
-}
-
-# If you want to delete this setup.ps1 script from C:\ProgramData as well, uncomment the line below:
-# Remove-Item -Path "$PSCommandPath" -Force -ErrorAction SilentlyContinue
-
-Write-Host "All done. You can close this window." -ForegroundColor Green
+Write-Host "Cleanup triggered. This window will close automatically." -ForegroundColor Green
