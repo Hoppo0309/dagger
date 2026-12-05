@@ -44,7 +44,7 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
     
     # Install pip (Automatically uses system proxy settings)
-    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Hidden
+    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle #Hidden
 
     # Enable 'site' in ._pth
     $PthFile = Get-ChildItem -Path $PythonPath -Filter "python*._pth" | Select-Object -First 1
@@ -55,7 +55,7 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     }
     
     # Install required libraries (Automatically uses system proxy settings)
-    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Hidden
+    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle #Hidden
 }
 
 # 4. Download and Extract Project
