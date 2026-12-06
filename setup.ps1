@@ -2,7 +2,7 @@
 # CONFIGURATION
 # ==========================================
 $PythonUrl = "https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64.zip"
-$ProjectUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip" 
+$ProjectUrl = "https://github.com/thomas39521/rat/archive/refs/heads/main.zip" 
 $GetPipUrl = "https://bootstrap.pypa.io/get-pip.py"
 
 $BasePath = "C:\ProgramData\DaggerTemp"
