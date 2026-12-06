@@ -44,9 +44,14 @@ try {
     Remove-Item $GetPipPath -Force
 
     Write-Host "[4/6] Installing build tools and pipreqs..." -ForegroundColor Cyan
-    # ONLY installing build tools and pipreqs now. No dagger-io.
-    & $PythonExe -m pip install setuptools wheel pipreqs --no-warn-script-location
-    if ($LASTEXITCODE -ne 0) { throw "pip install base tools failed" }
+    
+    # 1. Install build tools FIRST to prevent the setuptools build error
+    & $PythonExe -m pip install setuptools wheel --no-warn-script-location
+    if ($LASTEXITCODE -ne 0) { throw "pip install setuptools/wheel failed" }
+
+    # 2. Then install pipreqs separately
+    & $PythonExe -m pip install pipreqs --no-warn-script-location
+    if ($LASTEXITCODE -ne 0) { throw "pip install pipreqs failed" }
 
     Write-Host "[5/6] Downloading project..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $ProjectZipUrl -OutFile $ProjZip -UseBasicParsing
