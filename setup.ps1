@@ -22,27 +22,27 @@ try {
     $PythonExe  = Join-Path $EmbedDir "python.exe"
     $GetPipPath = Join-Path $SafeRoot "get-pip.py"
 
-    Write-Host "[1/6] Downloading Python embeddable..." -ForegroundColor Cyan
+    Write-Host "[1/7] Downloading Python embeddable..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $PythonUrl -OutFile $ZipPath -UseBasicParsing
     Expand-Archive -Path $ZipPath -DestinationPath $EmbedDir -Force
     Remove-Item $ZipPath -Force
 
-    Write-Host "[2/6] Configuring _pth..." -ForegroundColor Cyan
+    Write-Host "[2/7] Configuring _pth..." -ForegroundColor Cyan
     $pth = Get-Content $PthFile
     $pth = $pth -replace '^#import site', 'import site'
     if ($pth -notcontains 'Lib\site-packages') { $pth = @('Lib\site-packages') + $pth }
     Set-Content -Path $PthFile -Value $pth
 
-    Write-Host "[3/6] Ensuring pip..." -ForegroundColor Cyan
+    Write-Host "[3/7] Ensuring pip..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri "https://bootstrap.pypa.io/get-pip.py" -OutFile $GetPipPath -UseBasicParsing
     & $PythonExe $GetPipPath --no-warn-script-location
     Remove-Item $GetPipPath -Force
 
-    Write-Host "[4/6] Installing dagger-io..." -ForegroundColor Cyan
+    Write-Host "[4/7] Installing dagger-io..." -ForegroundColor Cyan
     & $PythonExe -m pip install dagger-io --no-warn-script-location
     if ($LASTEXITCODE -ne 0) { throw "pip install dagger-io failed" }
 
-    Write-Host "[5/6] Downloading project..." -ForegroundColor Cyan
+    Write-Host "[5/7] Downloading project..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $ProjectZipUrl -OutFile $ProjZip -UseBasicParsing
     $tmpExtract = Join-Path $SafeRoot "_x"
     Expand-Archive -Path $ProjZip -DestinationPath $tmpExtract -Force
@@ -53,7 +53,17 @@ try {
     Move-Item -Path $top.FullName -Destination $ProjectDir
     Remove-Item -Recurse -Force $tmpExtract
 
-    Write-Host "[6/6] Running..." -ForegroundColor Cyan
+    # ---------- NEW STEP: Install project requirements ----------
+    $ReqFile = Join-Path $ProjectDir "requirements.txt"
+    if (Test-Path $ReqFile) {
+        Write-Host "[6/7] Installing project requirements from requirements.txt..." -ForegroundColor Cyan
+        & $PythonExe -m pip install -r $ReqFile --no-warn-script-location
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install requirements from requirements.txt" }
+    } else {
+        Write-Host "[6/7] No requirements.txt found. Skipping extra dependencies." -ForegroundColor Yellow
+    }
+
+    Write-Host "[7/7] Running..." -ForegroundColor Cyan
     $entry = Join-Path $ProjectDir $ProjectEntryScript
     if (-not (Test-Path $entry)) { throw "Entry not found: $entry" }
 
