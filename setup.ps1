@@ -10,6 +10,10 @@ $PythonPath = "$BasePath\python_embed"
 $ProjectPath = "$BasePath\my_app"
 $EntryScript = "dagger.py"
 
+# Start logging silently to Documents folder
+$LogFile = Join-Path $env:USERPROFILE "Documents\Dagger_Setup_Log.txt"
+Start-Transcript -Path $LogFile -Force | Out-Null
+
 Write-Host "=== STARTING SETUP ===" -ForegroundColor Cyan
 
 # 1. Setup Directories
@@ -45,7 +49,8 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
 
     Write-Host "Installing pip..." -ForegroundColor Cyan
-    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Normal
+    # Changed from Start-Process to & so it runs silently in the background
+    & $PythonExe $GetPipPath --quiet
 
     # Enable 'site'
     $PthFile = Get-ChildItem -Path $PythonPath -Filter "python*._pth" | Select-Object -First 1
@@ -56,7 +61,8 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     }
 
     Write-Host "Installing libraries (requests, cryptography, pywin32)..." -ForegroundColor Cyan
-    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Normal
+    # Changed from Start-Process to & so it runs silently in the background
+    & $PythonExe -m pip install requests cryptography pywin32 --quiet
 }
 
 # 4. Download and Extract Project
@@ -80,8 +86,8 @@ if (-not (Test-Path $TargetScript)) {
 
 if (-not (Test-Path $TargetScript)) {
     Write-Host "ERROR: Could not find $EntryScript anywhere!" -ForegroundColor Red
-    Pause
-    Exit 
+    Stop-Transcript | Out-Null
+    Exit 1
 }
 
 # ==========================================
@@ -92,6 +98,6 @@ Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
 
 & $PythonExe "$EntryScript"
 
-# KEEP THE WINDOW OPEN SO YOU CAN SEE ERRORS
-Write-Host "`nScript finished. Press any key to exit..." -ForegroundColor Yellow
-$Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown") | Out-Null
+Write-Host "Script finished." -ForegroundColor Yellow
+Stop-Transcript | Out-Null
+Exit 0
