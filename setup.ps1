@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 # ==================== HARDCODED CONFIG ====================
 $PythonVersion = "3.12.3"
 $PythonUrl     = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
-$ProjectZipUrl = "https://github.com/youruser/yourrepo/archive/HEAD.zip"
+$ProjectZipUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip"
 $ProjectEntryScript = "dagger.py"
 # ===========================================================
 
