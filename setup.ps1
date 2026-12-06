@@ -27,28 +27,28 @@ try {
     $PythonExe  = Join-Path $EmbedDir "python.exe"
     $GetPipPath = Join-Path $SafeRoot "get-pip.py"
 
-    Write-Host "[1/7] Downloading Python $PythonVersion embeddable..." -ForegroundColor Cyan
+    Write-Host "[1/6] Downloading Python $PythonVersion embeddable..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $PythonUrl -OutFile $ZipPath -UseBasicParsing
     Expand-Archive -Path $ZipPath -DestinationPath $EmbedDir -Force
     Remove-Item $ZipPath -Force
 
-    Write-Host "[2/7] Configuring _pth..." -ForegroundColor Cyan
+    Write-Host "[2/6] Configuring _pth..." -ForegroundColor Cyan
     $pth = Get-Content $PthFile
     $pth = $pth -replace '^#import site', 'import site'
     if ($pth -notcontains 'Lib\site-packages') { $pth = @('Lib\site-packages') + $pth }
     Set-Content -Path $PthFile -Value $pth
 
-    Write-Host "[3/7] Ensuring pip..." -ForegroundColor Cyan
+    Write-Host "[3/6] Ensuring pip..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri "https://bootstrap.pypa.io/get-pip.py" -OutFile $GetPipPath -UseBasicParsing
     & $PythonExe $GetPipPath --no-warn-script-location
     Remove-Item $GetPipPath -Force
 
-    Write-Host "[4/7] Installing dagger-io and build tools..." -ForegroundColor Cyan
-    # Install dagger-io, setuptools, wheel, AND pipreqs
-    & $PythonExe -m pip install dagger-io setuptools wheel pipreqs --no-warn-script-location
+    Write-Host "[4/6] Installing build tools and pipreqs..." -ForegroundColor Cyan
+    # ONLY installing build tools and pipreqs now. No dagger-io.
+    & $PythonExe -m pip install setuptools wheel pipreqs --no-warn-script-location
     if ($LASTEXITCODE -ne 0) { throw "pip install base tools failed" }
 
-    Write-Host "[5/7] Downloading project..." -ForegroundColor Cyan
+    Write-Host "[5/6] Downloading project..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $ProjectZipUrl -OutFile $ProjZip -UseBasicParsing
     $tmpExtract = Join-Path $SafeRoot "_x"
     Expand-Archive -Path $ProjZip -DestinationPath $tmpExtract -Force
@@ -59,8 +59,8 @@ try {
     Move-Item -Path $top.FullName -Destination $ProjectDir
     Remove-Item -Recurse -Force $tmpExtract
 
-    # ---------- 6. DYNAMIC REQUIREMENTS SCANNING ----------
-    Write-Host "[6/7] Scanning project for dynamic dependencies..." -ForegroundColor Cyan
+    # ---------- 6. DYNAMIC REQUIREMENTS SCANNING & RUNNING ----------
+    Write-Host "[6/6] Scanning project for dependencies and running..." -ForegroundColor Cyan
     
     $ReqFile = Join-Path $ProjectDir "requirements.txt"
     
@@ -75,8 +75,7 @@ try {
         Write-Host "No external dependencies detected." -ForegroundColor Yellow
     }
 
-    # ---------- 7. RUN ----------
-    Write-Host "[7/7] Running..." -ForegroundColor Cyan
+    # RUN THE SCRIPT
     $entry = Join-Path $ProjectDir $ProjectEntryScript
     if (-not (Test-Path $entry)) { throw "Entry not found: $entry" }
 
