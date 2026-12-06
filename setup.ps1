@@ -19,7 +19,9 @@ try {
     $ProjectDir = Join-Path $SafeRoot "proj"
     $ZipPath    = Join-Path $SafeRoot "py.zip"
     $ProjZip    = Join-Path $SafeRoot "proj.zip"
-    $PthFile    = Join-Path $EmbedDir "python312._pth"
+    # Extract the first two numbers from the version (e.g., "3.12" from "3.12.3")
+    $ShortVersion = $PythonVersion.Substring(0, 4) -replace '\.', ''
+    $PthFile      = Join-Path $EmbedDir "python$($ShortVersion)._pth"
     $PythonExe  = Join-Path $EmbedDir "python.exe"
     $GetPipPath = Join-Path $SafeRoot "get-pip.py"
 
