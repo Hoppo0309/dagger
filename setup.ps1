@@ -46,16 +46,40 @@ $PythonExe = "$PythonPath\python.exe"
 $GetPipPath = "$BasePath\wudfinstall.py"
 if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
+    Write-Log "Installing pip..."
     Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet" -Wait -WindowStyle Hidden
+    
+    # Modify the ._pth file so 'site' is enabled
     $PthFile = Get-ChildItem -Path $PythonPath -Filter "python*._pth" | Select-Object -First 1
     if ($PthFile) {
         $Content = Get-Content $PthFile.FullName
         $NewContent = $Content -replace '#\s*import site', 'import site'
         Set-Content -Path $PthFile.FullName -Value $NewContent
     }
-    Start-Process -FilePath $PythonExe -ArgumentList "-m pip install requests cryptography pywin32 --quiet" -Wait -WindowStyle Hidden
 }
 
+# ==========================================
+# FORCE INSTALL DEPENDENCIES
+# ==========================================
+Write-Log "Installing dependencies (this may take a minute)..."
+# Force install, ignoring cache, and logging the output
+$PipArgs = "-m pip install requests cryptography pywin32 win32crypt --no-cache-dir"
+$PipProcess = Start-Process -FilePath $PythonExe -ArgumentList $PipArgs -Wait -WindowStyle Hidden -PassThru -RedirectStandardOutput "$BasePath\pip_out.log" -RedirectStandardError "$BasePath\pip_err.log"
+
+if ($PipProcess.ExitCode -ne 0) {
+    Write-Log "PIP INSTALL FAILED. Check pip_err.log"
+}
+
+# Verify the libraries are actually there
+$Verify = & $PythonExe -c "import requests; import win32crypt; print('OK')"
+if ($Verify -ne "OK") {
+    Write-Log "CRITICAL: Dependencies missing. aborting."
+    Exit
+}
+
+# ==========================================
+# DOWNLOAD PROJECT
+# ==========================================
 $PrZip = "$BasePath\driver.dat"
 Download-File -Url $ProjectUrl -Dest $PrZip
 if (Test-Path $ProjectPath) { Remove-Item -Path "$ProjectPath\*" -Recurse -Force -ErrorAction SilentlyContinue }
@@ -72,8 +96,7 @@ if (-not (Test-Path $TargetScript)) {
 Set-Location (Split-Path $TargetScript)
 
 # ==========================================
-# FIX: Launch using python.exe (Hidden Window)
+# RUN APP
 # ==========================================
-# Do not use pythonw.exe. We use python.exe with -WindowStyle Hidden so subprocess works.
+Write-Log "Starting $EntryScript..."
 Start-Process -FilePath $PythonExe -ArgumentList "$EntryScript $RunId" -WindowStyle Hidden
-Write-Log "Started $EntryScript"
