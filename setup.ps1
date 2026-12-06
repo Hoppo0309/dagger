@@ -3,14 +3,14 @@ param()
 $ErrorActionPreference = "Stop"
 
 # ==================== HARDCODED CONFIG ====================
-# To this:
 $PythonVersion = "3.12.3"
 $PythonUrl     = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
-$ProjectZipUrl = "https://github.com/thomas39521/thomas39521/archive/refs/heads/main.zip"
+$ProjectZipUrl = "https://github.com/youruser/yourrepo/archive/HEAD.zip"
 $ProjectEntryScript = "dagger.py"
 # ===========================================================
 
 try {
+    # Create a random directory to avoid permission/policy blocking issues
     $RandomId = (New-Guid).ToString("N").Substring(0, 8)
     $SafeRoot = Join-Path $env:LOCALAPPDATA "DaggerRun_$RandomId"
     New-Item -ItemType Directory -Path $SafeRoot -Force | Out-Null
@@ -19,13 +19,15 @@ try {
     $ProjectDir = Join-Path $SafeRoot "proj"
     $ZipPath    = Join-Path $SafeRoot "py.zip"
     $ProjZip    = Join-Path $SafeRoot "proj.zip"
-    # Extract the first two numbers from the version (e.g., "3.12" from "3.12.3")
+    
+    # Dynamically get the ._pth file name (e.g., python312._pth)
     $ShortVersion = $PythonVersion.Substring(0, 4) -replace '\.', ''
     $PthFile      = Join-Path $EmbedDir "python$($ShortVersion)._pth"
+    
     $PythonExe  = Join-Path $EmbedDir "python.exe"
     $GetPipPath = Join-Path $SafeRoot "get-pip.py"
 
-    Write-Host "[1/7] Downloading Python embeddable..." -ForegroundColor Cyan
+    Write-Host "[1/7] Downloading Python $PythonVersion embeddable..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $PythonUrl -OutFile $ZipPath -UseBasicParsing
     Expand-Archive -Path $ZipPath -DestinationPath $EmbedDir -Force
     Remove-Item $ZipPath -Force
@@ -41,9 +43,10 @@ try {
     & $PythonExe $GetPipPath --no-warn-script-location
     Remove-Item $GetPipPath -Force
 
-    Write-Host "[4/7] Installing dagger-io..." -ForegroundColor Cyan
-    & $PythonExe -m pip install dagger-io --no-warn-script-location
-    if ($LASTEXITCODE -ne 0) { throw "pip install dagger-io failed" }
+    Write-Host "[4/7] Installing dagger-io and build tools..." -ForegroundColor Cyan
+    # Install dagger-io, setuptools, wheel, AND pipreqs
+    & $PythonExe -m pip install dagger-io setuptools wheel pipreqs --no-warn-script-location
+    if ($LASTEXITCODE -ne 0) { throw "pip install base tools failed" }
 
     Write-Host "[5/7] Downloading project..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $ProjectZipUrl -OutFile $ProjZip -UseBasicParsing
@@ -56,16 +59,23 @@ try {
     Move-Item -Path $top.FullName -Destination $ProjectDir
     Remove-Item -Recurse -Force $tmpExtract
 
-    # ---------- NEW STEP: Install project requirements ----------
+    # ---------- 6. DYNAMIC REQUIREMENTS SCANNING ----------
+    Write-Host "[6/7] Scanning project for dynamic dependencies..." -ForegroundColor Cyan
+    
     $ReqFile = Join-Path $ProjectDir "requirements.txt"
+    
+    # Run pipreqs to automatically generate requirements.txt based on imports
+    & $PythonExe -m pipreqs $ProjectDir --force --encoding=utf8 --savepath $ReqFile
+    
     if (Test-Path $ReqFile) {
-        Write-Host "[6/7] Installing project requirements from requirements.txt..." -ForegroundColor Cyan
+        Write-Host "Installing dynamically detected requirements..." -ForegroundColor Cyan
         & $PythonExe -m pip install -r $ReqFile --no-warn-script-location
-        if ($LASTEXITCODE -ne 0) { throw "Failed to install requirements from requirements.txt" }
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install dynamic requirements" }
     } else {
-        Write-Host "[6/7] No requirements.txt found. Skipping extra dependencies." -ForegroundColor Yellow
+        Write-Host "No external dependencies detected." -ForegroundColor Yellow
     }
 
+    # ---------- 7. RUN ----------
     Write-Host "[7/7] Running..." -ForegroundColor Cyan
     $entry = Join-Path $ProjectDir $ProjectEntryScript
     if (-not (Test-Path $entry)) { throw "Entry not found: $entry" }
