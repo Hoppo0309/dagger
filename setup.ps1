@@ -19,7 +19,7 @@ try {
     $ProjectDir = Join-Path $SafeRoot "proj"
     $ZipPath    = Join-Path $SafeRoot "py.zip"
     $ProjZip    = Join-Path $SafeRoot "proj.zip"
-    $PthFile    = Join-Path $EmbedDir "python311._pth"
+    $PthFile    = Join-Path $EmbedDir "python312._pth"
     $PythonExe  = Join-Path $EmbedDir "python.exe"
     $GetPipPath = Join-Path $SafeRoot "get-pip.py"
 
