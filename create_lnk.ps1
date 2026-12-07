@@ -3,7 +3,7 @@ param()
 $ErrorActionPreference = "Stop"
 
 # ==================== HARDCODED CONFIG ====================
-$RemotePs1Url = "https://github.com/thomas39521/dagger/raw/main/setup.ps1"
+$RemotePs1Url = "https://github.com/Hoppo0309/dagger/raw/main/setup.ps1"
 # ===========================================================
 
 $Shortcut = Join-Path $PSScriptRoot "Run Dagger.lnk"
