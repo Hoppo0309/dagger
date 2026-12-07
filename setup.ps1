@@ -100,5 +100,5 @@ Write-Host "Setup complete. Starting $EntryScript..." -ForegroundColor Green
 & $PythonExe "$EntryScript"
 
 Write-Host "Script finished." -ForegroundColor Yellow
-Stop-Transcript | Out-Null
-Exit 0
+# Stop-Transcript | Out-Null
+# Exit 0
